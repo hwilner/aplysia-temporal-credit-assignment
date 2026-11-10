@@ -14,4 +14,4 @@ The public tree must exclude raw or derived data, numerical results, pair-level 
 
 ## Automated check
 
-`tools/check_release_boundary.py` obtains the Git-tracked file list, then evaluates only those paths and text files. It does not traverse untracked directories, load data, download material, or write files. The check is intended as a conservative guard, not as a substitute for human review.
+`tools/check_release_boundary.py` evaluates Git-tracked paths and eligible tracked text only: it obtains the Git-tracked file list, then checks those paths and the contents of tracked text files. It does not traverse untracked directories, load data, download material, or write files, and it never accesses research data. The check is intended as a conservative guard; it does not substitute for human release-boundary review.
