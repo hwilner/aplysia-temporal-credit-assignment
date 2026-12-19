@@ -1,3 +1,5 @@
+# Requires Python >= 3.12: the pinned scipy release publishes no distribution
+# for Python 3.11.
 numpy==2.4.3
 scipy==1.18.0
 scikit-learn==1.9.0

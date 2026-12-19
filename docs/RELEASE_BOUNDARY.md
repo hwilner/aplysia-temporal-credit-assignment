@@ -14,4 +14,8 @@ The public tree must exclude raw or derived data, numerical results, pair-level 
 
 ## Automated check
 
-`tools/check_release_boundary.py` evaluates Git-tracked paths and eligible tracked text only: it obtains the Git-tracked file list, then checks those paths and the contents of tracked text files. It does not traverse untracked directories, load data, download material, or write files, and it never accesses research data. The check is intended as a conservative guard; it does not substitute for human release-boundary review.
+`tools/check_release_boundary.py` evaluates Git-tracked paths and eligible tracked text only: it obtains the Git-tracked file list, then checks those paths and the contents of tracked text files. Tracked text is recognized from the file contents rather than from the file name, so a tracked file whose name carries no file extension is inspected as well, and a tracked binary file is skipped rather than read as text.
+
+The scanner keeps a short table of owner-approved waivers. Each waiver names the single rule it relaxes and the reason for it, and every applied waiver is printed on each run. The only current path waiver admits the owner-approved concept illustration tracked under `docs/figures/`, which is a schematic of the experimental design and carries no result and no numerical outcome; no other excluded material category is waived.
+
+The scanner does not traverse untracked directories, load data, download material, or write files, and it never accesses research data. The check is intended as a conservative guard; it does not substitute for human release-boundary review.

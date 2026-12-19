@@ -74,8 +74,8 @@ def normalise_intervals(boundaries: object, downsample_factor: int = 10) -> np.n
         Integer N-by-2 array of inclusive zero-based ``[start, end]`` bin indices.
 
     Raises:
-        ValueError: If the boundary shape is unsupported, values are invalid, or an
-            interval ends before it starts.
+        ValueError: If the boundary shape is unsupported, values are invalid, a
+            sample index is below one, or an interval ends before it starts.
     """
     if downsample_factor <= 0:
         raise ValueError("Downsample factor must be positive")
@@ -98,10 +98,17 @@ def normalise_intervals(boundaries: object, downsample_factor: int = 10) -> np.n
         raise ValueError(f"Expected one- or two-dimensional boundaries, found {values.shape}")
     if not np.all(np.isfinite(pairs)):
         raise ValueError("Interval boundaries must be finite")
+    # Validate the caller-supplied samples before binning them. Both checks
+    # must run on the raw samples: binning first would let an interval whose
+    # end precedes its start slip through whenever both samples happen to
+    # fall in the same bin, and would turn a zero-based sample into a
+    # negative bin index that later clipping silently folds onto bin zero.
+    if np.any(pairs < 1):
+        raise ValueError("Interval boundaries must be positive one-based sample indices")
+    if np.any(pairs[:, 1] < pairs[:, 0]):
+        raise ValueError("Found an interval whose end precedes its start")
     # Convert one-based samples to zero-based bins while keeping both limits inclusive.
     bins = np.floor((pairs.astype(int) - 1) / downsample_factor).astype(int)
-    if np.any(bins[:, 1] < bins[:, 0]):
-        raise ValueError("Found an interval whose end precedes its start")
     return bins[np.argsort(bins[:, 0])]
 
 

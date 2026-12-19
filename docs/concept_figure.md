@@ -1,11 +1,13 @@
 # Concept Figure: Contingent versus Yoked, and the Timing Question
 
-This file is the tracked, text-only stand-in for the repository's concept
-figure. The public release boundary does not permit image files or figure
-directories in the tracked tree (see `tools/check_release_boundary.py` and
-[RELEASE_BOUNDARY.md](RELEASE_BOUNDARY.md)), so the figure is expressed here
-as a Mermaid diagram that any Markdown viewer with Mermaid support renders
-automatically.
+This file is the tracked, text-only source of the repository's concept
+figure. The rendered schematic is tracked as an owner-approved illustration at
+`docs/figures/01-concept-schematic.png`; it is admitted by a single
+owner-approved waiver in `tools/check_release_boundary.py`, carries no result
+and no numerical outcome, and is named in
+[RELEASE_BOUNDARY.md](RELEASE_BOUNDARY.md). The editable text source lives
+here as a Mermaid diagram that any Markdown viewer with Mermaid support
+renders automatically.
 
 **Caption:** The experiment and the analysis in one picture. Two animals get
 identical rewards on identical schedules, but only the contingent animal's

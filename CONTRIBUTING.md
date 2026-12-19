@@ -16,7 +16,7 @@ Keep retained utilities deterministic where practical and independent of reposit
 
 ## Documentation and review
 
-Keep documentation conservative and methods-focused. Describe current scope and limitations rather than empirical conclusions. Before proposing a change, review [Methods scope](docs/METHODS_SCOPE.md), [Release boundary](docs/RELEASE_BOUNDARY.md), and [Status and plan](docs/STATUS_AND_PLAN.md). Run the documented validation commands and report any limitations of the change.
+Keep documentation conservative and methods-focused. Describe current scope and limitations rather than empirical conclusions. Before proposing a change, review [Methods scope](docs/METHODS_SCOPE.md), [Release boundary](docs/RELEASE_BOUNDARY.md), and [Status and plan](docs/STATUS_AND_PLAN.md). Run the documented validation commands and report any limitations of the change. Both documented commands also run in continuous integration on every push and pull request, so a change is expected to pass them.
 
 ## Future Testing Opportunities
 
