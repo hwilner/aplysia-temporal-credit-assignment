@@ -35,10 +35,11 @@ synthetic tests that pin their documented contracts (details in
 | `src/preprocessing.py::spike_times_to_logical` | One-based padded indices to a boolean matrix; zero/non-finite padding ignored; non-integral or out-of-range indices rejected | Mapping, padding handling, out-of-range rejection |
 | `src/preprocessing.py::gaussian_smooth` | Normalized finite kernel; centered shape-preserving trim; zero half-window is the identity map | Shape/finiteness, zero-half-window edge case, invalid-parameter rejection |
 | `src/factorization.py::downsample_mean` | Exact consecutive non-overlapping windows; indivisible time axis rejected | Exact-window averaging, uneven-axis rejection |
-| `src/factorization.py::normalise_intervals` | One-based boundaries to sorted inclusive zero-based bins | Single/multiple input forms, out-of-order sorting |
+| `src/factorization.py::normalise_intervals` | One-based boundaries to sorted inclusive zero-based bins; a sample below one or an interval whose end precedes its start is rejected | Single/multiple input forms, out-of-order sorting, inverted-interval rejection, non-positive-sample rejection |
 | `src/factorization.py::interval_mask` / `retraction_association_scores` | Inclusive limits; inside-minus-outside scoring | Inclusive masking, interval-enrichment scoring |
 | `src/factorization.py::median_peak_phase` | Median earliest-maximal phase; one-bin intervals return phase zero | Earliest-tie behavior, one-bin edge case |
 | `src/factorization.py::fit_primary_factorization` | Deterministic fixed-settings NMF route over caller-provided segments | Exercised through its sub-utilities |
+| `tools/check_release_boundary.py` | Every tracked path and every tracked text file is checked; each waiver relaxes a single named rule and is reported on every run | Clean-tree acceptance, per-rule rejection, waiver reporting, binary-content handling |
 
 **Table 3.** Validation record: executions of the repository's own cheap checks
 (`python -m pytest -q` and `python tools/check_release_boundary.py`). A passing
@@ -49,6 +50,7 @@ claim (see the standing caveats in [results.md](../results.md)).
 |---|---|---|---|
 | 2026-11-02 | Full synthetic test suite on `main` | Python 3.11, CPU-only | 13 passed, 0 failed (automated record) |
 | 2026-12-09 | Full synthetic test suite on `main` plus release-boundary scanner, clean-room reconstruction verified bit-identical to committed blobs | Python 3.12, CPU-only | 14 passed, 0 failed; scanner exit 0 |
+| 2026-12-19 | Full synthetic test suite and release-boundary scanner on `main` at `bf3537c`, executed from a fresh clone of the published repository | Python 3.12.16 and 3.13.18, CPU-only | 26 passed, 0 failed; scanner exit 0; the same two commands ran in the continuous-integration workflow and succeeded on both interpreters |
 
 **Table 4.** Pre-registered shell for the prospective matched timing-contrast
 evaluation and the reference-workflow qualitative comparison. Both protocols are

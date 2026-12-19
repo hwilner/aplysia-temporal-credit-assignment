@@ -1,28 +1,31 @@
 # Results
 
-**Generated 2026-11-02 by executing this repository's own test suite against the
-current `main`.**
+**The automated software-verification record of this repository. Each row of the
+table below records one executed run of this repository's own checks against a
+named revision of `main`. The rows are historical records: each states what was
+true at the revision it names, and no row is rewritten.**
 
-## Verification run
+## Verification runs
 
-| Metric | Value |
-|---|---|
-| Tests passed | **13** |
-| Tests failed | 0 |
-| Errors | 0 |
-| Skipped | 0 |
-| Wall clock | 3.8 s |
-| Environment | Python 3.11, CPU-only, no GPU |
+| Date | Revision | Tests passed | Tests failed | Errors | Skipped | Suite time | Environment | Scope |
+|---|---|---|---|---|---|---|---|---|
+| 2026-11-02 | `f902363`, the commit that carries this record | 13 | 0 | 0 | 0 | 3.8 s | Python 3.11, CPU-only, no GPU | Full synthetic test suite |
+| 2026-12-19 | `main` at `bf3537c` | 26 | 0 | 0 | 0 | 7.4 s | Python 3.12.16 and 3.13.18, CPU-only, no GPU | Full synthetic test suite and the release-boundary scanner, executed from a fresh clone of the published repository after installing the pinned requirements |
 
-Reproduce with:
-
-```bash
-PYTHONPATH=$PWD:$PWD/src pytest -q
-```
+The 2026-12-19 run was executed against `main` at `bf3537c` in a fresh clone of
+the published repository. Both documented commands completed with exit status
+zero: `python -m pytest -q` reported 26 passed and 0 failed, and
+`python tools/check_release_boundary.py` reported that the release boundary
+passed for 26 tracked paths. The same two commands ran in the continuous
+integration workflow on Python 3.12 and on Python 3.13, and that workflow run
+reached a successful conclusion on both interpreters.
 
 ## What this establishes
 
-- The code imports cleanly and **13 tests pass with 0 failures**.
+- The code imports cleanly and the synthetic test suite passes with 0
+  failures: 26 tests at `main` @ `bf3537c`.
+- The release-boundary scanner completes with exit status zero on the tracked
+  tree of that same revision.
 - That is real evidence, and it is the kind of evidence this project previously
   lacked.
 
@@ -49,6 +52,9 @@ Recorded explicitly, so they are not mistaken for successes:
 
 ## Reproducing
 
+Python 3.12 or newer is required; `requirements.txt` declares that floor.
+
 ```bash
-PYTHONPATH=$PWD:$PWD/src pytest -q
+python -m pytest -q
+python tools/check_release_boundary.py
 ```
