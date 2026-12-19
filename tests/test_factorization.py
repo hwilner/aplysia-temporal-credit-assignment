@@ -102,3 +102,29 @@ def test_median_peak_phase_returns_zero_for_one_bin_interval() -> None:
     phase = median_peak_phase(time_course, np.array([[2, 2]]))
 
     assert phase == 0.0
+
+
+def test_normalise_intervals_rejects_an_interval_that_ends_before_it_starts() -> None:
+    """Reject a synthetic interval whose end sample precedes its start sample.
+
+    The documented contract states that an interval whose end precedes its
+    start is rejected, so the check has to run on the supplied samples rather
+    than on their binned form. The two samples below fall inside the same
+    downsample bin, which is exactly the case a binned check cannot see: both
+    bounds collapse onto bin two, so the inverted interval would be silently
+    accepted and returned as a single-bin interval.
+    """
+    with pytest.raises(ValueError, match="end precedes its start"):
+        normalise_intervals(np.array([25, 21]), downsample_factor=10)
+
+
+def test_normalise_intervals_rejects_a_sample_index_below_one() -> None:
+    """Reject a synthetic boundary that is not a valid one-based sample index.
+
+    Sample indices are one-based, so a boundary below one is malformed input
+    rather than a partially overlapping interval. Accepting it silently
+    produced a negative bin index, which later clipping folded onto the first
+    bin and so widened the interval onto samples that were never named.
+    """
+    with pytest.raises(ValueError, match="one-based"):
+        normalise_intervals(np.array([0, 20]), downsample_factor=10)
