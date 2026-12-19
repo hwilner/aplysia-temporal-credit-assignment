@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Checks on Python ${{ matrix.python-version }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12", "3.13"]
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - name: Install the pinned requirements
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+      - name: Assert the supported interpreter floor
+        run: |
+          python -c "import sys, re, pathlib; text = pathlib.Path('requirements.txt').read_text(encoding='utf-8'); m = re.search(r'Requires Python >= ([0-9]+)\.([0-9]+)', text); assert m, 'requirements.txt must declare the supported Python floor'; floor = tuple(int(p) for p in m.groups()); assert sys.version_info[:2] >= floor, 'unsupported interpreter'; print('Python floor satisfied')"
+      - name: Run the synthetic test suite
+        run: python -m pytest -q
+      - name: Run the release-boundary scanner
+        run: python tools/check_release_boundary.py

@@ -15,7 +15,7 @@ These capabilities exist in code and are covered by synthetic tests:
 | Build inclusive interval masks; score components by inside-minus-outside mean activity | `src/factorization.py::interval_mask`, `retraction_association_scores` | `tests/test_factorization.py` |
 | Median within-interval peak phase (normalized 0–1, earliest maximum wins ties, single-bin intervals get phase 0) | `src/factorization.py::median_peak_phase` | `tests/test_factorization.py` |
 | Deterministic end-to-end NMF pipeline over caller-provided pre/post segments | `src/factorization.py::fit_primary_factorization` | exercised via its sub-utilities; fixed scikit-learn settings make it deterministic |
-| Release-boundary scanner that checks tracked text/paths for boundary violations | `tools/check_release_boundary.py` | run manually via `python tools/check_release_boundary.py` |
+| Release-boundary scanner that checks tracked text/paths for boundary violations | `tools/check_release_boundary.py` | `python tools/check_release_boundary.py`, run locally and by the continuous-integration workflow |
 
 A completed deterministic re-analysis (documented in [docs/STATUS_AND_PLAN.md](STATUS_AND_PLAN.md)) found a directionally negative contingent-minus-yoked timing contrast in most matched pairs — **directionally suggestive but inconclusive**, because the contrast was not stable across planned component-count and smoothing checks.
 
@@ -23,10 +23,10 @@ A completed deterministic re-analysis (documented in [docs/STATUS_AND_PLAN.md](S
 
 These are open or deferred directions, drawn from open issues. None of them exist in code yet:
 
-- **More synthetic edge-case tests** (data-free, contributor-safe): zero-half-window smoothing (#11), padding handling in spike conversion (#10), single-bin phase behavior (#14), interval ordering (#13).
-- **Documentation clarifications**: finite-kernel behavior in `gaussian_smooth` (#9), adjacent-window semantics in `downsample_mean` (#12), the scanner's human-review limit (#15).
-- **Gated research work** (blocked pending scientific review and maintainer approval): a pre-specified timing-evaluation protocol (#17) and a reference-workflow comparison protocol (#18), plus planning of the scientific-owner gate (#16). These would run on governed data *outside* this public tree.
+- **Gated research work** (blocked pending scientific review and maintainer approval): a pre-specified timing-evaluation protocol (#17) and a reference-workflow comparison protocol (#18), plus planning of the scientific-owner gate (#16) and their child cards (#19–#26). These would run on governed data *outside* this public tree.
 - Explicitly **not** in scope: bundled datasets, data loaders, output writers, figure generators, or any execution of the archived MATLAB/seqNMF reference workflow (see [METHODS_SCOPE.md](METHODS_SCOPE.md)).
+
+The synthetic edge-case tests and documentation clarifications that earlier revisions of this guide listed here (#9–#15) are complete and closed; the capabilities they pin are the ones in the table above.
 
 ## Design decisions and why
 
@@ -36,7 +36,7 @@ These are open or deferred directions, drawn from open issues. None of them exis
 
 **3. Fixed default preprocessing.** Defaults (acquisition 1000 Hz, 120 s duration, smoothing SD 1000 samples, half-window 2500 samples, downsample factor 10) mirror the completed re-analysis route. *Why:* defaults encode the pre-specified analysis, so sensitivity checks are explicit parameter changes rather than hidden edits.
 
-**4. Inclusive, zero-based, sorted intervals with strict validation.** Inputs are one-based sample indices (matching upstream conventions) and are converted explicitly; invalid shapes, non-finite values, empty masks, or full-coverage intervals raise `ValueError`. *Why:* silent off-by-one errors are the classic failure mode of time-series code; the tests pin down the exact conventions (e.g., `normalise_intervals([1, 20], 10) == [[0, 1]]`).
+**4. Inclusive, zero-based, sorted intervals with strict validation.** Inputs are one-based sample indices (matching upstream conventions) and are converted explicitly; invalid shapes, non-finite values, a sample index below one, an interval whose end precedes its start, empty masks, or full-coverage intervals raise `ValueError`. *Why:* silent off-by-one errors are the classic failure mode of time-series code; the tests pin down the exact conventions (e.g., `normalise_intervals([1, 20], 10) == [[0, 1]]`).
 
 **5. Objective component selection.** The selected component is `argmax` of the inside-minus-outside interval score, computed by code rather than by eye. *Why:* pre-specified selection rules prevent a researcher from choosing whichever component tells the nicest story.
 
@@ -78,11 +78,11 @@ Concrete rules of thumb used in this repo:
 ## Hygiene: how to work in this repo
 
 - **Seeds and determinism.** Prefer deterministic paths. If randomness is ever unavoidable, record the seed, run multiple restarts, and report the distribution of outcomes — NMF can converge to local optima, so a single lucky run is not evidence.
-- **Synthetic ground truth.** Every behavior change needs an in-memory synthetic test where the correct answer is known by construction. Tests must not read local data or write to data/result/figure paths (see [CONTRIBUTING.md](../CONTRIBUTING.md)). Open issues #9–#14 and #5 are the template.
-- **Test discipline.** Run `python -m pytest -q` and `python tools/check_release_boundary.py` before proposing a change (per the README). Add tests *with* the change, not after.
-- **Scope language.** Synthetic tests verify *code behavior*, never empirical hypotheses — keep that distinction explicit in any prose you write (this is itself open issue territory, e.g., #12, #15).
+- **Synthetic ground truth.** Every behavior change needs an in-memory synthetic test where the correct answer is known by construction. Tests must not read local data or write to data/result/figure paths (see [CONTRIBUTING.md](../CONTRIBUTING.md)). The closed cards #9–#14 and #5 are the template.
+- **Test discipline.** Run `python -m pytest -q` and `python tools/check_release_boundary.py` before proposing a change (per the README). Both commands also run in continuous integration on every supported Python version, so a change is expected to pass them. Add tests *with* the change, not after.
+- **Scope language.** Synthetic tests verify *code behavior*, never empirical hypotheses — keep that distinction explicit in any prose you write (see the closed cards #12 and #15).
 - **Public boundary.** No data, derived tables, figures, notebooks, or numerical result claims in the tree. When unsure whether wording crosses the boundary, compare against [RELEASE_BOUNDARY.md](RELEASE_BOUNDARY.md) and ask in an issue first.
 
 ## Where to start
 
-Good first contributions are the `good first issue` / `contributor-safe` items (#9–#15): small synthetic tests and prose clarifications. Research-facing work (#16–#18) requires maintainer approval and a pre-specified plan; do not begin it in a pull request.
+Every `good first issue` / `contributor-safe` card in the backlog (#9–#15) is closed, so a new contribution starts with a new card describing the change rather than with a reopened one. Research-facing work (#16–#26) requires maintainer approval and a pre-specified plan; do not begin it in a pull request.

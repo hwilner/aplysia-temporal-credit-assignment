@@ -35,12 +35,14 @@ Work is planned and tracked as atomic GitHub issues with explicit dependency not
 
 ## Use and validation
 
-Install the Python requirements in an isolated environment, then run:
+Python 3.12 or newer is required: the pinned `scipy` release publishes no distribution for Python 3.11, and `requirements.txt` declares that floor. Install the Python requirements in an isolated environment, then run:
 
 ```bash
 python -m pytest -q
 python tools/check_release_boundary.py
 ```
+
+Both commands also run on every push and pull request, on each supported Python version.
 
 The scanner reads tracked files and their text only. It does not inspect, load, download, create, or modify research data or output directories.
 
