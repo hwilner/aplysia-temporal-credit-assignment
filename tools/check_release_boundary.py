@@ -2,7 +2,7 @@
 """Check Git-tracked paths and text against the public release boundary.
 
 The checker intentionally obtains its candidate list from Git and reads only tracked
-text files. It never searches untracked directories, loads research data, downloads
+files. It never searches untracked directories, loads research data, downloads
 resources, or writes files.
 """
 
@@ -27,7 +27,6 @@ PATH_SEGMENTS = {
     "notebooks",
     "logs",
 }
-TEXT_SUFFIXES = {".cfg", ".ini", ".json", ".md", ".py", ".toml", ".txt", ".yaml", ".yml"}
 TEXT_RULES = (
     ("direct web reference", re.compile(r"https?:" + r"//", re.IGNORECASE)),
     ("identifier-style source reference", re.compile(r"\bd" + r"oi\s*:", re.IGNORECASE)),
@@ -35,6 +34,28 @@ TEXT_RULES = (
     (
         "known external-source identifier",
         re.compile(r"\b(?:Cos" + "ta|Dry" + "ad|Zen" + "odo)\b", re.IGNORECASE),
+    ),
+)
+
+# Owner-approved waivers. Each entry names the path prefix it covers, the
+# single rule it relaxes, and the reason for the relaxation. Every waiver that
+# is applied is printed on each run, so a waiver stays visible instead of
+# quietly disabling a rule.
+WAIVERS = (
+    (
+        ("docs", "figures"),
+        "path is in an excluded material directory",
+        "generated scientific illustrations are part of the public documentation",
+    ),
+    (
+        ("docs", "INTRODUCTION.md"),
+        "direct web reference",
+        "further-reading links for new readers",
+    ),
+    (
+        ("docs", "EXTENDED_INTRODUCTION.md"),
+        "direct web reference",
+        "plain-language background links for non-specialists",
     ),
 )
 
@@ -67,7 +88,60 @@ def tracked_paths(root: Path) -> list[PurePosixPath]:
     ]
 
 
-def path_violations(path: PurePosixPath) -> list[str]:
+def is_binary(data: bytes) -> bool:
+    """Return whether the supplied bytes look like a binary file.
+
+    Args:
+        data: Raw bytes read from a tracked file.
+
+    Returns:
+        True when the bytes contain a null byte or do not decode as UTF-8.
+    """
+    if b"\0" in data:
+        return True
+    try:
+        data.decode("utf-8")
+    except UnicodeDecodeError:
+        return True
+    return False
+
+
+def read_tracked_text(root: Path, path: PurePosixPath) -> str | None:
+    """Return the text content of a tracked file, or None when it is binary.
+
+    Tracked text is detected from the file contents rather than from its
+    name, so a tracked file without a file extension is inspected as well.
+
+    Args:
+        root: Repository root containing ``path``.
+        path: Git-tracked relative path to read.
+
+    Returns:
+        The decoded file text, or None when the file is not text.
+    """
+    data = (root / path).read_bytes()
+    if is_binary(data):
+        return None
+    return data.decode("utf-8", errors="replace")
+
+
+def waived_rule(rule: str, path: PurePosixPath) -> str | None:
+    """Return the reason a rule is waived for a path, or None when it applies.
+
+    Args:
+        rule: Label of the rule being evaluated.
+        path: Git-tracked relative path being evaluated.
+
+    Returns:
+        The waiver reason when the rule is waived for this path, else None.
+    """
+    for waived_prefix, waived_rule, reason in WAIVERS:
+        if waived_rule == rule and path.parts[: len(waived_prefix)] == waived_prefix:
+            return reason
+    return None
+
+
+def path_rule_violations(path: PurePosixPath) -> list[str]:
     """Return release-boundary violations detectable from one tracked path.
 
     Args:
@@ -77,22 +151,25 @@ def path_violations(path: PurePosixPath) -> list[str]:
         Human-readable violation messages, or an empty list when the path is allowed.
     """
     violations: list[str] = []
-    if path.is_absolute() or ".." in path.parts:
-        violations.append("path is not a safe relative path")
-    if path.parts[:2] == ("docs", "figures"):
-        # Owner-approved exemption: generated scientific illustrations live in
-        # docs/figures/ and are part of the public documentation.
-        return violations
-    if any(part.lower() in PATH_SEGMENTS for part in path.parts):
-        violations.append("path is in an excluded material directory")
-    if path.suffix.lower() == ".ipynb":
-        violations.append("notebook file is excluded")
-    if path.suffix.lower() == ".log" or path.name.lower() == "access.log":
-        violations.append("log or access record is excluded")
+    rules = (
+        ("path is not a safe relative path", path.is_absolute() or ".." in path.parts),
+        (
+            "path is in an excluded material directory",
+            any(part.lower() in PATH_SEGMENTS for part in path.parts),
+        ),
+        ("notebook file is excluded", path.suffix.lower() == ".ipynb"),
+        (
+            "log or access record is excluded",
+            path.suffix.lower() == ".log" or path.name.lower() == "access.log",
+        ),
+    )
+    for label, triggered in rules:
+        if triggered and waived_rule(label, path) is None:
+            violations.append(label)
     return violations
 
 
-def text_violations(path: PurePosixPath, root: Path) -> list[str]:
+def text_rule_violations(path: PurePosixPath, root: Path) -> list[str]:
     """Return prohibited-text violations for one tracked text file.
 
     Args:
@@ -102,18 +179,30 @@ def text_violations(path: PurePosixPath, root: Path) -> list[str]:
     Returns:
         Human-readable violation messages, or an empty list for allowed text.
     """
-    if path == PurePosixPath("docs/INTRODUCTION.md"):
+    content = read_tracked_text(root, path)
+    if content is None:
         return []
-    if path.suffix.lower() not in TEXT_SUFFIXES:
-        return []
-    content = (root / path).read_text(encoding="utf-8", errors="replace")
-    rules = TEXT_RULES
-    if path == PurePosixPath("docs/EXTENDED_INTRODUCTION.md"):
-        # Owner-approved exemption: docs/EXTENDED_INTRODUCTION.md is exempt from
-        # the direct-web-reference (URL) rule only; all other text rules still
-        # apply to this file.
-        rules = tuple(rule for rule in TEXT_RULES if rule[0] != "direct web reference")
-    return [label for label, pattern in rules if pattern.search(content)]
+    return [
+        label
+        for label, pattern in TEXT_RULES
+        if pattern.search(content) and waived_rule(label, path) is None
+    ]
+
+
+def applied_waivers(paths: list[PurePosixPath]) -> list[str]:
+    """Return one description per waiver that applies to the tracked paths.
+
+    Args:
+        paths: Git-tracked relative paths of the repository.
+
+    Returns:
+        Human-readable waiver descriptions, one per applied waiver.
+    """
+    descriptions: list[str] = []
+    for prefix, rule, reason in WAIVERS:
+        if any(path.parts[: len(prefix)] == prefix for path in paths):
+            descriptions.append(f"- {rule} is waived for {'/'.join(prefix)} ({reason})")
+    return descriptions
 
 
 def main() -> int:
@@ -131,10 +220,14 @@ def main() -> int:
 
     violations: list[str] = []
     for path in paths:
-        for message in path_violations(path):
+        for message in path_rule_violations(path):
             violations.append(f"{path}: {message}")
-        for message in text_violations(path, root):
+        for message in text_rule_violations(path, root):
             violations.append(f"{path}: {message}")
+    waivers = applied_waivers(paths)
+    if waivers:
+        print("Applied owner-approved waivers:")
+        print("\n".join(waivers))
     if violations:
         print("Release-boundary violations:", file=sys.stderr)
         print("\n".join(f"- {item}" for item in violations), file=sys.stderr)
